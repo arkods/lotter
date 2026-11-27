@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>智算彩研 · 3D/排列3五码主推与开奖验证看板</title>
+  <style>
+    :root {
+      --bg: #f3f4f6;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --emerald-900: #064e3b;
+      --emerald-800: #065f46;
+      --emerald-600: #059669;
+      --emerald-500: #10b981;
+      --emerald-50: #ecfdf5;
+      --border: #e5e7eb;
+      --text: #111827;
+      --muted: #6b7280;
+      --coral: #ef4444;
+      --blue: #2563eb;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .layout { display: flex; min-height: 100vh; }
+
+    /* Left Emerald Rail */
+    .sidebar {
+      width: 236px; flex-shrink: 0;
+      background: linear-gradient(180deg, var(--emerald-900) 0%, #022c22 100%);
+      color: #ecfdf5; padding: 24px 16px;
+      display: flex; flex-direction: column; gap: 20px;
+      position: sticky; top: 0; height: 100vh;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; padding: 0 6px; }
+    .brand-icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: var(--emerald-500); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 1rem;
+    }
+    .brand-title { font-size: 1.05rem; font-weight: 700; line-height: 1.2; }
+    .brand-sub { font-size: 0.72rem; color: #a7f3d0; opacity: 0.85; }
+    .nav-group-label {
+      font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.8px;
+      color: #6ee7b7; padding: 0 10px; margin-bottom: 6px; font-weight: 700;
+    }
+    .nav-item {
+      width: 100%; text-align: left; background: transparent; border: none;
+      color: #d1fae5; padding: 10px 12px; border-radius: 10px;
+      cursor: pointer; font-size: 0.88rem; font-weight: 600;
+      display: flex; justify-content: space-between; align-items: center;
+      transition: 0.15s ease; margin-bottom: 4px;
+    }
+    .nav-item:hover { background: rgba(255,255,255,0.08); }
+    .nav-item.active { background: var(--emerald-500); color: #fff; box-shadow: 0 4px 12px rgba(16,185,129,0.3); }
+    .nav-pill {
+      font-size: 0.72rem; padding: 2px 7px; border-radius: 999px;
+      background: rgba(255,255,255,0.16); color: #fff;
+    }
+    .side-footer { margin-top: auto; font-size: 0.74rem; color: #a7f3d0; opacity: 0.8; padding: 0 8px; line-height: 1.5; }
+
+    /* Main Content */
+    .main { flex: 1; min-width: 0; padding: 24px 28px 48px; max-width: 1280px; }
+    .topbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; margin-bottom: 20px;
+    }
+    .page-title { margin: 0; font-size: 1.38rem; font-weight: 800; color: var(--text); }
+    .page-sub { font-size: 0.82rem; color: var(--muted); margin-top: 3px; }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .btn {
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      padding: 8px 14px; border-radius: 9px; font-size: 0.84rem; font-weight: 600;
+      cursor: pointer; transition: 0.15s ease;
+    }
+    .btn:hover { border-color: var(--emerald-600); color: var(--emerald-800); }
+    .btn-primary {
+      background: var(--emerald-600); color: #fff; border-color: var(--emerald-600);
+    }
+    .btn-primary:hover { background: var(--emerald-800); color: #fff; }
+    .btn:disabled { opacity: 0.6; cursor: wait; }
+    .time-pill {
+      font-size: 0.78rem; color: var(--muted); background: var(--surface);
+      border: 1px solid var(--border); padding: 7px 12px; border-radius: 999px;
+    }
+
+    .config-bar {
+      display: none; background: var(--surface); border: 1px solid var(--emerald-500);
+      border-radius: 12px; padding: 12px 16px; margin-bottom: 18px;
+      align-items: center; flex-wrap: wrap; gap: 10px;
+    }
+    .config-bar.open { display: flex; }
+    .config-bar input {
+      flex: 1; min-width: 240px; border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 12px; font-size: 0.86rem;
+    }
+
+    /* KPI Strip (Hit & Hit Rate Focused) */
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px; margin-bottom: 22px;
+    }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 16px 18px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .kpi-lbl { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+    .kpi-val { font-size: 1.5rem; font-weight: 800; margin-top: 6px; color: var(--text); }
+    .kpi-sub { font-size: 0.75rem; color: var(--muted); margin-top: 4px; }
+
+    /* Section Headings */
+    .sec-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin: 6px 0 12px;
+    }
+    .sec-title { font-size: 1rem; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+    .sec-badge {
+      font-size: 0.72rem; padding: 2px 8px; border-radius: 999px;
+      background: var(--emerald-50); color: var(--emerald-800); font-weight: 700;
+      border: 1px solid #a7f3d0;
+    }
+    .sec-badge.muted { background: #e5e7eb; color: #4b5563; border-color: #d1d5db; }
+
+    /* Primary 2-Column Grid for 3D & PL3 */
+    .primary-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 16px; margin-bottom: 24px;
+    }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .card.featured { border-top: 4px solid var(--emerald-600); }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .card-name { font-size: 1.15rem; font-weight: 800; }
+    .card-meta { font-size: 0.78rem; color: var(--muted); margin-top: 3px; }
+    .copy-btn {
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      padding: 5px 10px; border-radius: 7px; font-size: 0.76rem; font-weight: 600; cursor: pointer;
+    }
+    .copy-btn:hover { background: var(--emerald-50); border-color: var(--emerald-500); color: var(--emerald-800); }
+
+    .balls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .ball {
+      width: 38px; height: 38px; border-radius: 50%; display: inline-flex;
+      align-items: center; justify-content: center; font-weight: 800; font-size: 0.96rem;
+      background: linear-gradient(145deg, #f87171, #dc2626); color: #fff;
+      box-shadow: 0 3px 6px rgba(220, 38, 38, 0.25);
+    }
+    .ball.blue { background: linear-gradient(145deg, #60a5fa, #2563eb); box-shadow: 0 3px 6px rgba(37, 99, 235, 0.25); }
+    .ball.gold { background: linear-gradient(145deg, #fbbf24, #d97706); box-shadow: 0 3px 6px rgba(217, 119, 6, 0.25); }
+    .ball.md { width: 32px; height: 32px; font-size: 0.85rem; }
+    .ball.sm { width: 25px; height: 25px; font-size: 0.75rem; box-shadow: none; }
+    .ball.dim { opacity: 0.35; filter: grayscale(0.6); }
+    .ball.hit { box-shadow: 0 0 0 2.5px #10b981, 0 0 8px rgba(16, 185, 129, 0.45); }
+    .plus { color: var(--muted); font-weight: 700; }
+
+    .verify-box {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px 14px;
+    }
+    .extras-grid {
+      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+    }
+    @media (max-width: 640px) {
+      .extras-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    .ex-item {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 9px; padding: 8px 10px;
+    }
+    .ex-lbl { font-size: 0.7rem; color: var(--muted); font-weight: 600; }
+    .ex-val { font-size: 0.92rem; font-weight: 800; color: var(--emerald-900); margin-top: 2px; }
+    .ex-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+    .ex-tag { font-size: 0.7rem; padding: 2px 6px; border-radius: 5px; font-weight: 700; }
+    .ex-tag.ok { background: #d1fae5; color: #065f46; }
+    .ex-tag.no { background: #fee2e2; color: #991b1b; }
+    .extras-stats-bar {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px; margin-bottom: 14px;
+    }
+    .ex-stat-card {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 12px;
+    }
+    .verify-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.78rem; color: var(--muted); margin-bottom: 8px;
+    }
+    .chip { font-size: 0.74rem; font-weight: 700; padding: 2px 9px; border-radius: 6px; }
+    .chip.good { background: #d1fae5; color: #065f46; }
+    .chip.ok { background: #fef3c7; color: #92400e; }
+    .chip.miss { background: #fee2e2; color: #991b1b; }
+    .v-row { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+    .v-lbl { font-size: 0.74rem; color: var(--muted); min-width: 48px; }
+
+    /* Secondary 3-Column Grid */
+    .secondary-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 14px; margin-bottom: 24px;
+    }
+
+    /* Analytics Panel */
+    .panel {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+    .panel-head {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; margin-bottom: 14px;
+    }
+    .formula-pill {
+      background: var(--emerald-50); border: 1px solid #a7f3d0; color: var(--emerald-900);
+      padding: 8px 12px; border-radius: 9px; font-size: 0.82rem; font-weight: 600;
+      margin-bottom: 16px; word-break: break-all;
+    }
+
+    /* 30-Period Heatmap Bars */
+    .heatmap-wrap {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px 16px; margin-bottom: 16px;
+    }
+    .heatmap-bars {
+      display: grid; grid-template-columns: repeat(29, 1fr); gap: 4px;
+      align-items: end; height: 64px; margin-top: 10px;
+    }
+    .hbar {
+      border-radius: 4px 4px 0 0; min-height: 10px; position: relative;
+      cursor: default; transition: 0.15s;
+    }
+    .hbar.full { background: var(--emerald-600); height: 100%; }
+    .hbar.good { background: var(--emerald-500); height: 68%; }
+    .hbar.any { background: var(--amber); height: 38%; }
+    .hbar.miss { background: #d1d5db; height: 16%; }
+    .heatmap-legend {
+      display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.74rem; color: var(--muted); margin-top: 8px;
+    }
+    .dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { padding: 10px 8px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 700; background: var(--surface-2); white-space: nowrap; }
+    tbody tr:hover { background: #f9fafb; }
+
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: var(--emerald-900); color: #fff;
+      padding: 10px 16px; border-radius: 10px; font-size: 0.84rem; font-weight: 600;
+      display: none; z-index: 99; box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    }
+    .footer { text-align: center; color: var(--muted); font-size: 0.76rem; margin-top: 20px; }
+
+    @media (max-width: 900px) {
+      .layout { flex-direction: column; }
+      .sidebar { width: 100%; height: auto; position: static; padding: 14px 16px; }
+      .nav-list { display: flex; flex-wrap: wrap; gap: 6px; }
+      .nav-item { width: auto; margin-bottom: 0; padding: 7px 10px; }
+      .side-footer { display: none; }
+      .main { padding: 16px 14px 40px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">彩</div>
+        <div>
+          <div class="brand-title">智算彩研</div>
+          <div class="brand-sub">五码核心 · 自动验证</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="nav-group-label">主推五码</div>
+        <div class="nav-list" id="navPrimary"></div>
+      </div>
+
+      <div>
+        <div class="nav-group-label">附带研究</div>
+        <div class="nav-list" id="navSecondary"></div>
+      </div>
+
+      <div class="side-footer">
+        每日 21:45 自动抓取开奖<br/>验证上期并推送至双微信
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h1 class="page-title">3D & 排列3 五码出号与开奖验证看板</h1>
+          <div class="page-sub">30期公式拟合微调 · 聚焦3D与排列3五码，兼顾大乐透/双色球/快乐8研究</div>
+        </div>
+        <div class="toolbar">
+          <span class="time-pill" id="updatedAt">加载中...</span>
+          <button class="btn" onclick="toggleConfig()">方糖配置</button>
+          <button class="btn" onclick="refitNow()" id="refitBtn">滚动重算公式</button>
+          <button class="btn" onclick="pushNow()" id="pushBtn">微信推送</button>
+          <button class="btn btn-primary" onclick="refreshData()" id="refreshBtn">同步最新开奖</button>
+        </div>
+      </header>
+
+      <div class="config-bar" id="configBar">
+        <span style="font-size:0.84rem;font-weight:700;">方糖 SendKey（多个用逗号分隔）：</span>
+        <input type="password" id="sendkeyInput" placeholder="输入 SCT... 开头的方糖 SendKey" />
+        <button class="btn btn-primary" onclick="saveSendkey()">保存配置</button>
+        <span class="page-sub" id="sendkeyStatus"></span>
+      </div>
+
+      <section class="kpi-grid" id="kpiGrid"></section>
+
+      <div class="sec-head">
+        <div class="sec-title">核心主推 · 五码出号 <span class="sec-badge">重点关注</span></div>
+      </div>
+      <section class="primary-grid" id="primaryGrid"></section>
+
+      <div class="sec-head">
+        <div class="sec-title">附带研究 · 其他彩种 <span class="sec-badge muted">辅助跟踪</span></div>
+      </div>
+      <section class="secondary-grid" id="secondaryGrid"></section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div class="sec-title" id="detailTitle">30期公式回测与验证明细</div>
+          <div id="detailMeta" style="font-size:0.8rem;color:var(--muted);"></div>
+        </div>
+        <div class="formula-pill" id="formulaBar"></div>
+        <div class="extras-stats-bar" id="extrasStatsBar"></div>
+        <div class="heatmap-wrap">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.8rem;font-weight:700;">
+            <span>近29次递推命中热力走势（从左到右：由远及近）</span>
+            <span id="heatmapRate" style="color:var(--emerald-800);"></span>
+          </div>
+          <div class="heatmap-bars" id="heatmapBars"></div>
+          <div class="heatmap-legend">
+            <span><i class="dot" style="background:var(--emerald-600)"></i>重点全中/高奖</span>
+            <span><i class="dot" style="background:var(--emerald-500)"></i>达标命中（中2码+/蓝）</span>
+            <span><i class="dot" style="background:var(--amber)"></i>命中1码</span>
+            <span><i class="dot" style="background:#d1d5db"></i>未中</span>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>开奖期号</th>
+                <th>日期</th>
+                <th>当期公式预测（绿圈=命中）</th>
+                <th>实际开奖号码</th>
+                <th>五码验证</th>
+                <th>小玩法验证（双胆/杀号/跨度/和尾/沾边赖）</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <div class="footer">
+        提示：彩票开奖为独立随机事件，本看板基于近30期历史数据拟合公式并自动回测，仅供统计研究与娱乐参考。
+      </div>
+    </main>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let db = null;
+    let activeKey = "fc3d";
+    const primaryKeys = ["fc3d", "pl3"];
+    const secondaryKeys = ["dlt", "ssq", "kl8"];
+    const fmt = (n, pad) => String(n).padStart(pad, "0");
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      setTimeout(() => { el.style.display = "none"; }, 3000);
+    }
+
+    function toggleConfig() {
+      document.getElementById("configBar").classList.toggle("open");
+    }
+
+    function copyNums(key) {
+      const item = db.lotteries[key];
+      const p = item.next_pred;
+      const m = p.main.map(x => fmt(x, item.pad)).join(" ");
+      const e = p.extra.length ? " + " + p.extra.map(x => fmt(x, 2)).join(" ") : "";
+      const txt = `${item.name} 第${item.next_issue}期：${m}${e}`;
+      navigator.clipboard?.writeText(txt);
+      showToast("已复制：" + txt);
+    }
+
+    function renderBalls(nums, extra, pad, hitsMain = null, hitsExtra = null, sizeCls = "", gold = false) {
+      const mainSet = hitsMain ? new Set(hitsMain) : null;
+      const extraSet = hitsExtra ? new Set(hitsExtra) : null;
+      let html = '<div class="balls">';
+      nums.forEach(n => {
+        const isHit = mainSet ? mainSet.has(n) : false;
+        const stateCls = mainSet ? (isHit ? "hit" : "dim") : "";
+        const colorCls = gold ? "gold" : "";
+        html += `<span class="ball ${sizeCls} ${colorCls} ${stateCls}">${fmt(n, pad)}</span>`;
+      });
+      if (extra && extra.length) {
+        html += '<span class="plus">+</span>';
+        extra.forEach(n => {
+          const isHit = extraSet ? extraSet.has(n) : false;
+          const stateCls = extraSet ? (isHit ? "hit" : "dim") : "";
+          html += `<span class="ball blue ${sizeCls} ${stateCls}">${fmt(n, 2)}</span>`;
+        });
+      }
+      html += "</div>";
+      return html;
+    }
+
+    function renderSidebar() {
+      const mkBtn = k => {
+        const item = db.lotteries[k];
+        const st = item.stats;
+        const rate = st.total ? ((st.good_hits / st.total) * 100).toFixed(0) + "%" : "0%";
+        return `<button class="nav-item ${k === activeKey ? "active" : ""}" onclick="selectTab('${k}')">
+          <span>${item.name}</span><span class="nav-pill">${rate}</span>
+        </button>`;
+      };
+      document.getElementById("navPrimary").innerHTML = primaryKeys.map(mkBtn).join("");
+      document.getElementById("navSecondary").innerHTML = secondaryKeys.map(mkBtn).join("");
+    }
+
+    function renderKPIs() {
+      const fc = db.lotteries.fc3d;
+      const pl = db.lotteries.pl3;
+      const fcRate = (fc.stats.good_hits / fc.stats.total * 100).toFixed(1);
+      const plRate = (pl.stats.good_hits / pl.stats.total * 100).toFixed(1);
+      const fcFull = (fc.stats.full_hits / fc.stats.total * 100).toFixed(1);
+      const plFull = (pl.stats.full_hits / pl.stats.total * 100).toFixed(1);
+
+      let latestGood = 0;
+      [...primaryKeys, ...secondaryKeys].forEach(k => {
+        if (db.lotteries[k].latest_verification?.hit.is_good) latestGood++;
+      });
+      const pushState = db.serverchan_configured ? "双账号已启用" : "未配置";
+      document.getElementById("sendkeyStatus").textContent = db.serverchan_configured ? `当前：${db.serverchan_masked}` : "未配置";
+
+      document.getElementById("kpiGrid").innerHTML = `
+        <div class="kpi">
+          <div class="kpi-lbl">最新一期达标命中</div>
+          <div class="kpi-val" style="color:var(--emerald-600)">${latestGood} / 5 彩种</div>
+          <div class="kpi-sub">排列3 ${pl.latest_verification.hit.label} · 3D ${fc.latest_verification.hit.label}</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">3D / 排列3 达标命中率（中2码+）</div>
+          <div class="kpi-val">${fcRate}% <span style="font-size:0.95rem;color:var(--muted)">/</span> ${plRate}%</div>
+          <div class="kpi-sub">3D ${fc.stats.good_hits}/${fc.stats.total} 期 · 排列3 ${pl.stats.good_hits}/${pl.stats.total} 期</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">3D / 排列3 五码全中率（中3码）</div>
+          <div class="kpi-val" style="color:var(--emerald-800)">${fcFull}% <span style="font-size:0.95rem;color:var(--muted)">/</span> ${plFull}%</div>
+          <div class="kpi-sub">3D 全中 ${fc.stats.full_hits} 次 · 排列3 全中 ${pl.stats.full_hits} 次</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">方糖微信自动推送</div>
+          <div class="kpi-val" style="font-size:1.18rem">${pushState}</div>
+          <div class="kpi-sub">每日 21:45 同步开奖后自动发送战报</div>
+        </div>
+      `;
+    }
+
+    function cardHTML(k, isPrimary) {
+      const item = db.lotteries[k];
+      const lv = item.latest_verification;
+      const tagCls = lv.hit.is_full ? "good" : (lv.hit.is_good ? "ok" : "miss");
+      const rate = (item.stats.good_hits / item.stats.total * 100).toFixed(1);
+      const dec = item.decay;
+      const decayBadge = dec
+        ? (dec.warning
+            ? `<span class="chip miss" style="margin-left:6px;" title="近10期达标率 ${dec.recent10_rate}% 低于基准 ${dec.baseline_pct}%">衰退预警 ${dec.recent10_rate}%</span>`
+            : `<span class="chip good" style="margin-left:6px;" title="近10期达标 ${dec.recent10_good}/${dec.recent10_total}">近10期 ${dec.recent10_rate}%</span>`)
+        : "";
+      let extrasHtml = "";
+      let extrasVerifyHtml = "";
+      if (isPrimary && item.next_extras) {
+        const ne = item.next_extras;
+        extrasHtml = `
+          <div class="extras-grid">
+            <div class="ex-item"><div class="ex-lbl">双胆</div><div class="ex-val">${ne.dan2.join(" ")}</div></div>
+            <div class="ex-item"><div class="ex-lbl">绝杀1码</div><div class="ex-val" style="color:#dc2626">${ne.kill1}</div></div>
+            <div class="ex-item"><div class="ex-lbl">跨度(2码)</div><div class="ex-val">${ne.span2.join(" / ")}</div></div>
+            <div class="ex-item"><div class="ex-lbl">和值尾(3码)</div><div class="ex-val">${ne.sum_tail3.join(" ")}</div></div>
+            <div class="ex-item"><div class="ex-lbl">沾边赖(2码)</div><div class="ex-val">${ne.zbl2.join(" ")}</div></div>
+          </div>
+        `;
+        if (lv.extras_hit) {
+          const eh = lv.extras_hit;
+          const mkTag = (name, ok) => `<span class="ex-tag ${ok ? "ok" : "no"}">${name}${ok ? "✓" : "✗"}</span>`;
+          extrasVerifyHtml = `
+            <div class="ex-tags">
+              ${mkTag("双胆", eh.dan2_hit)}
+              ${mkTag("杀号", eh.kill1_hit)}
+              ${mkTag("跨度" + eh.actual_span, eh.span2_hit)}
+              ${mkTag("和" + eh.actual_sum + "(尾" + eh.actual_sum_tail + ")", eh.sum_tail3_hit)}
+              ${mkTag("沾边赖", eh.zbl2_hit)}
+            </div>
+          `;
+        }
+      }
+      return `
+        <div class="card ${isPrimary ? "featured" : ""}">
+          <div class="card-top">
+            <div style="cursor:pointer" onclick="selectTab('${k}')">
+              <div class="card-name">${item.name} <span style="font-size:0.78rem;color:var(--emerald-600);font-weight:700;">· 30期 ${rate}%</span>${decayBadge}</div>
+              <div class="card-meta">下期第 ${item.next_issue} 期（${item.bet_desc} · 基于 ${item.latest_draw.issue} 期）</div>
+            </div>
+            <button class="copy-btn" onclick="copyNums('${k}')">复制号码</button>
+          </div>
+          ${renderBalls(item.next_pred.main, item.next_pred.extra, item.pad, null, null, isPrimary ? "" : "md", k === "kl8")}
+          ${extrasHtml}
+          <div class="verify-box">
+            <div class="verify-head">
+              <span>上期验证 · 第 ${lv.issue} 期 (${lv.date})</span>
+              <span class="chip ${tagCls}">${lv.hit.label}</span>
+            </div>
+            <div class="v-row">
+              <span class="v-lbl">上期预测</span>
+              ${renderBalls(lv.pred.main, lv.pred.extra, item.pad, lv.hit.main_hits, lv.hit.extra_hits, "sm", k === "kl8")}
+            </div>
+            <div class="v-row">
+              <span class="v-lbl">实际开奖</span>
+              ${renderBalls(lv.actual.nums, lv.actual.extra, item.pad, null, null, "sm", k === "kl8")}
+            </div>
+            ${extrasVerifyHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCards() {
+      document.getElementById("primaryGrid").innerHTML = primaryKeys.map(k => cardHTML(k, true)).join("");
+      document.getElementById("secondaryGrid").innerHTML = secondaryKeys.map(k => cardHTML(k, false)).join("");
+    }
+
+    function renderDetail() {
+      const item = db.lotteries[activeKey];
+      const st = item.stats;
+      const pct = v => st.total ? ((v / st.total) * 100).toFixed(1) + "%" : "0%";
+      document.getElementById("detailTitle").textContent = `${item.name} · 30期公式回测与验证明细`;
+      document.getElementById("detailMeta").textContent = `重点全中 ${st.full_hits}/${st.total} (${pct(st.full_hits)}) · 至少中1码 ${st.any_hits}/${st.total} (${pct(st.any_hits)})`;
+      document.getElementById("formulaBar").innerHTML = `<strong>五码主公式：</strong>${item.formula_text}`;
+
+      const exBar = document.getElementById("extrasStatsBar");
+      if (item.extras_stats && item.extras_formulas) {
+        const es = item.extras_stats;
+        const ef = item.extras_formulas;
+        const names = { dan2: "双胆(2码)", kill1: "杀号(1码)", span2: "跨度(2码)", sum_tail3: "和值尾(3码)", zbl2: "沾边赖(2码)" };
+        exBar.style.display = "grid";
+        exBar.innerHTML = Object.keys(names).map(ek => `
+          <div class="ex-stat-card">
+            <div class="ex-lbl">${names[ek]} · ${es[ek]}/${st.total} (${pct(es[ek])})</div>
+            <div style="font-size:0.74rem;color:var(--emerald-900);font-weight:700;margin-top:4px;">${ef[ek]}</div>
+          </div>
+        `).join("");
+      } else {
+        exBar.style.display = "none";
+        exBar.innerHTML = "";
+      }
+
+      document.getElementById("heatmapRate").textContent = `达标命中率 ${pct(st.good_hits)}`;
+
+      const chrono = [...item.history].reverse();
+      document.getElementById("heatmapBars").innerHTML = chrono.map(r => {
+        const cls = r.hit.is_full ? "full" : (r.hit.is_good ? "good" : ((r.hit.main_hit_count + r.hit.extra_hit_count) > 0 ? "any" : "miss"));
+        return `<div class="hbar ${cls}" title="${r.issue}期：${r.hit.label}"></div>`;
+      }).join("");
+
+      document.getElementById("historyBody").innerHTML = item.history.map(row => {
+        const tagCls = row.hit.is_full ? "good" : (row.hit.is_good ? "ok" : "miss");
+        let exCell = '<span style="color:var(--muted);font-size:0.75rem;">—</span>';
+        if (row.extras_hit && row.extras_pred) {
+          const eh = row.extras_hit;
+          const ep = row.extras_pred;
+          const mk = (lbl, ok) => `<span class="ex-tag ${ok ? "ok" : "no"}">${lbl}${ok ? "✓" : "✗"}</span>`;
+          exCell = `<div class="ex-tags" style="margin-top:0;">
+            ${mk("胆" + ep.dan2.join(""), eh.dan2_hit)}
+            ${mk("杀" + ep.kill1, eh.kill1_hit)}
+            ${mk("跨" + eh.actual_span, eh.span2_hit)}
+            ${mk("和" + eh.actual_sum, eh.sum_tail3_hit)}
+            ${mk("沾" + ep.zbl2.join(""), eh.zbl2_hit)}
+          </div>`;
+        }
+        return `
+          <tr>
+            <td><strong>${row.issue}</strong></td>
+            <td>${row.date}</td>
+            <td>${renderBalls(row.pred.main, row.pred.extra, item.pad, row.hit.main_hits, row.hit.extra_hits, "sm", activeKey === "kl8")}</td>
+            <td>${renderBalls(row.actual.nums, row.actual.extra, item.pad, null, null, "sm", activeKey === "kl8")}</td>
+            <td><span class="chip ${tagCls}">${row.hit.label}</span></td>
+            <td>${exCell}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function selectTab(k) { activeKey = k; renderSidebar(); renderDetail(); }
+
+    async function loadData() {
+      try {
+        const r = await fetch("./api/data");
+        db = r.ok ? await r.json() : await (await fetch("./data/lotteries.json")).json();
+      } catch {
+        db = await (await fetch("./data/lotteries.json")).json();
+      }
+      document.getElementById("updatedAt").textContent = "更新：" + db.updated_at;
+      renderSidebar(); renderKPIs(); renderCards(); renderDetail();
+    }
+
+    async function refreshData() {
+      const btn = document.getElementById("refreshBtn");
+      btn.disabled = true; btn.textContent = "同步中...";
+      try {
+        const r = await fetch("./api/refresh", { method: "POST" });
+        if (r.ok) {
+          db = await r.json();
+          document.getElementById("updatedAt").textContent = "更新：" + db.updated_at;
+          renderSidebar(); renderKPIs(); renderCards(); renderDetail();
+          showToast("开奖数据已同步并重新计算");
+        }
+      } finally { btn.disabled = false; btn.textContent = "同步最新开奖"; }
+    }
+
+    async function saveSendkey() {
+      const sendkey = document.getElementById("sendkeyInput").value.trim();
+      const r = await fetch("./api/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sendkey })
+      });
+      if (r.ok) {
+        const res = await r.json();
+        db.serverchan_configured = res.serverchan_configured;
+        db.serverchan_masked = res.serverchan_masked;
+        renderKPIs();
+        document.getElementById("configBar").classList.remove("open");
+        showToast("方糖 SendKey 已更新");
+      }
+    }
+
+    async function pushNow() {
+      const btn = document.getElementById("pushBtn");
+      btn.disabled = true; btn.textContent = "推送中...";
+      try {
+        const r = await fetch("./api/push", { method: "POST" });
+        const res = await r.json();
+        showToast(res.ok ? "微信战报推送成功！" : ("推送失败：" + (res.error || "今日额度或配置异常")));
+      } finally { btn.disabled = false; btn.textContent = "微信推送"; }
+    }
+
+    async function refitNow() {
+      const btn = document.getElementById("refitBtn");
+      btn.disabled = true; btn.textContent = "重算中...";
+      try {
+        const r = await fetch("./api/refit", { method: "POST" });
+        if (r.ok) {
+          db = await r.json();
+          document.getElementById("updatedAt").textContent = "更新：" + db.updated_at;
+          renderSidebar(); renderKPIs(); renderCards(); renderDetail();
+          showToast("已按最新30期滚动重算 3D / 排列3 公式");
+        }
+      } finally { btn.disabled = false; btn.textContent = "滚动重算公式"; }
+    }
+
+    loadData();
+  </script>
+</body>
+</html>

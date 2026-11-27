@@ -1,0 +1,9 @@
+data/config.json
+data/push_state.json
+data/lotteries.json
+data/formulas.json
+__pycache__/
+*.pyc
+*.log
+*.pem
+.env
