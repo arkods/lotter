@@ -282,8 +282,32 @@ def get_predict_fn_and_text(key):
 
 def evaluate_hit(lottery_key, pred, actual):
     if lottery_key in ("fc3d", "pl3"):
-        main_hits = [d for d in actual["nums"] if d in pred["main"]]
-        return {"main_hits": main_hits, "main_hit_count": len(main_hits), "extra_hits": [], "extra_hit_count": 0, "label": f"中 {len(main_hits)} 码" if main_hits else "未中", "is_good": len(main_hits) >= 2, "is_full": len(main_hits) == 3}
+        nums = actual["nums"]
+        uniq_actual = set(nums)
+        uniq_hits = sorted(uniq_actual & set(pred["main"]))
+        uniq_cnt = len(uniq_hits)
+        all_in = all(d in pred["main"] for d in nums)
+        if len(uniq_actual) == 3:
+            label = f"中 {uniq_cnt} 码" if uniq_cnt else "未中"
+            is_good = uniq_cnt >= 2
+            is_full = uniq_cnt == 3
+        elif len(uniq_actual) == 2:
+            label = "组3全落(中2胆)" if all_in else (f"组3中 {uniq_cnt} 胆" if uniq_cnt else "组3未中")
+            is_good = all_in
+            is_full = False
+        else:
+            label = "豹子全落(中1胆)" if all_in else "豹子未中"
+            is_good = all_in
+            is_full = False
+        return {
+            "main_hits": uniq_hits,
+            "main_hit_count": uniq_cnt,
+            "extra_hits": [],
+            "extra_hit_count": 0,
+            "label": label,
+            "is_good": is_good,
+            "is_full": is_full,
+        }
     elif lottery_key == "dlt":
         m_hits = [d for d in actual["nums"] if d in pred["main"]]
         e_hits = [d for d in actual["extra"] if d in pred["extra"]]
