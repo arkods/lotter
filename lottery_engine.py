@@ -406,12 +406,17 @@ def compute_lottery_report(key, draws):
         history.append(row)
     latest_draw = draws[-1]
     rev_hist = list(reversed(history))
+    miss_streak = 0
+    for r in rev_hist:
+        if r["hit"]["is_full"] or "全落" in r["hit"]["label"]:
+            break
+        miss_streak += 1
     recent10 = rev_hist[:10]
     r10_good = sum(1 for r in recent10 if r["hit"]["is_good"])
     r10_total = len(recent10)
     r10_rate = (r10_good / r10_total) if r10_total else 0.0
     baseline = cfg["baseline"]
-    decay_warning = r10_total >= 5 and (r10_rate < baseline * 0.85)
+    decay_warning = (miss_streak >= 7) or (r10_total >= 5 and (r10_rate < baseline * 0.85))
     report = {
         "key": key,
         "name": cfg["name"],
@@ -429,6 +434,8 @@ def compute_lottery_report(key, draws):
             "recent10_total": r10_total,
             "recent10_rate": round(r10_rate * 100, 1),
             "baseline_pct": round(baseline * 100, 1),
+            "miss_streak": miss_streak,
+            "threshold": 7,
             "warning": decay_warning,
         },
         "history": rev_hist,
@@ -657,6 +664,12 @@ def fetch_latest_draws(auto_push=True):
             updated_notes.append(f"{key}:skip({type(exc).__name__})")
 
     payload = rebuild_from_raw(raw_map)
+    triggered = [k for k in ("fc3d", "pl3") if payload["lotteries"][k]["decay"]["miss_streak"] >= 7]
+    if triggered:
+        summary = refit_keys(triggered, raw_map)
+        payload = rebuild_from_raw(raw_map)
+        payload["auto_refit"] = summary
+        updated_notes.append("auto_refit:" + ",".join(triggered))
     payload["sync_notes"] = updated_notes
     if auto_push and any_new and get_sendkey():
         today_date = datetime.now().strftime("%Y-%m-%d")
@@ -674,37 +687,49 @@ def fetch_latest_draws(auto_push=True):
     return payload
 
 
-def refit_all_formulas():
+def refit_keys(keys, raw_map):
     import itertools
 
+    custom = load_custom_formulas()
+    summary = {}
+    for key in keys:
+        draws = raw_map[key]
+        best = None
+        n = len(draws) - 1
+        for comb in itertools.combinations(DIGIT3_TERM_CANDS.keys(), 5):
+            z6_full = z3_full = ge2 = z0 = r10 = 0
+            for i in range(n):
+                a, b, c = draws[i]["nums"]
+                pred = dedup_range([DIGIT3_TERM_CANDS[t](a, b, c) for t in comb], 0, 9)
+                hit = evaluate_hit(key, {"main": pred, "extra": []}, draws[i + 1])
+                if hit["is_full"]:
+                    z6_full += 1
+                    if i >= n - 10:
+                        r10 += 1
+                elif "全落" in hit["label"]:
+                    z3_full += 1
+                    if i >= n - 10:
+                        r10 += 1
+                if hit["is_good"]:
+                    ge2 += 1
+                if hit["main_hit_count"] == 0:
+                    z0 += 1
+            score = z6_full * 120 + z3_full * 80 + r10 * 60 + ge2 * 10 - z0 * 20
+            if best is None or score > best[0]:
+                best = (score, z6_full + z3_full, ge2, list(comb))
+        custom[key] = {"terms": best[3], "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S")}
+        summary[key] = {"terms": best[3], "full": best[1], "good": best[2]}
+    FORMULAS_PATH.write_text(json.dumps(custom, ensure_ascii=False, indent=2), encoding="utf-8")
+    return summary
+
+
+def refit_all_formulas():
     if not DB_PATH.exists():
         data = build_initial_db()
     else:
         data = json.loads(DB_PATH.read_text(encoding="utf-8"))
     raw_map = data["raw"]
-    custom = load_custom_formulas()
-    summary = {}
-    for key in ("fc3d", "pl3"):
-        draws = raw_map[key]
-        best = None
-        for comb in itertools.combinations(DIGIT3_TERM_CANDS.keys(), 5):
-            c3 = c2 = c0 = 0
-            for i in range(len(draws) - 1):
-                a, b, c = draws[i]["nums"]
-                pred = dedup_range([DIGIT3_TERM_CANDS[t](a, b, c) for t in comb], 0, 9)
-                hits = sum(1 for d in draws[i + 1]["nums"] if d in pred)
-                if hits == 3:
-                    c3 += 1
-                elif hits == 2:
-                    c2 += 1
-                elif hits == 0:
-                    c0 += 1
-            score = c3 * 100 + (c3 + c2) * 10 - c0 * 20
-            if best is None or score > best[0]:
-                best = (score, (c3, c2, c0), list(comb))
-        custom[key] = {"terms": best[2], "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S")}
-        summary[key] = {"terms": best[2], "full": best[1][0], "good": best[1][0] + best[1][1]}
-    FORMULAS_PATH.write_text(json.dumps(custom, ensure_ascii=False, indent=2), encoding="utf-8")
+    summary = refit_keys(("fc3d", "pl3"), raw_map)
     payload = rebuild_from_raw(raw_map)
     payload["refit_summary"] = summary
     return payload

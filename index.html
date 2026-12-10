@@ -483,9 +483,11 @@
       const rate = (item.stats.good_hits / item.stats.total * 100).toFixed(1);
       const dec = item.decay;
       const decayBadge = dec
-        ? (dec.warning
-            ? `<span class="chip miss" style="margin-left:6px;" title="近10期达标率 ${dec.recent10_rate}% 低于基准 ${dec.baseline_pct}%">衰退预警 ${dec.recent10_rate}%</span>`
-            : `<span class="chip good" style="margin-left:6px;" title="近10期达标 ${dec.recent10_good}/${dec.recent10_total}">近10期 ${dec.recent10_rate}%</span>`)
+        ? (dec.miss_streak >= 7
+            ? `<span class="chip miss" style="margin-left:6px;" title="已达7期未全中阈值">连黑${dec.miss_streak}期·触发重算</span>`
+            : (dec.warning
+                ? `<span class="chip miss" style="margin-left:6px;" title="近10期达标率 ${dec.recent10_rate}% 低于基准 ${dec.baseline_pct}%">衰退预警 ${dec.recent10_rate}%</span>`
+                : `<span class="chip good" style="margin-left:6px;" title="近10期达标 ${dec.recent10_good}/${dec.recent10_total}">连未全中 ${dec.miss_streak}/7</span>`))
         : "";
       let extrasHtml = "";
       let extrasVerifyHtml = "";
