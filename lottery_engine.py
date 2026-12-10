@@ -190,12 +190,12 @@ def dedup_range(vals, low, high):
 
 def predict_fc3d(draw):
     a, b, c = draw["nums"]
-    return {"main": dedup_range([(a + b) % 10, (a + c) % 10, (b + c) % 10, (c + 7) % 10, (2 * a + b) % 10], 0, 9), "extra": []}
+    return {"main": dedup_range([(a + c) % 10, abs(a - c), (a + 2) % 10, (2 * a + b) % 10, (a + 2 * b) % 10], 0, 9), "extra": []}
 
 
 def predict_pl3(draw):
     a, b, c = draw["nums"]
-    return {"main": dedup_range([b, abs(b - c), (a + 2) % 10, (a + 2 * b) % 10, (b + 2 * c) % 10], 0, 9), "extra": []}
+    return {"main": dedup_range([b, (b + c) % 10, abs(a - b), abs(b - c), (b + 4) % 10], 0, 9), "extra": []}
 
 
 def predict_dlt(draw):
@@ -234,8 +234,8 @@ def predict_kl8(draw):
 
 
 LOTTERY_CONFIG = {
-    "fc3d": {"name": "福彩3D", "bet_desc": "五码组选", "cost_yuan": 10, "baseline": 0.50, "formula_text": "[(A+B)%10, (A+C)%10, (B+C)%10, (C+7)%10, (2A+B)%10]", "predict_fn": predict_fc3d, "pad": 1},
-    "pl3": {"name": "体彩排列3", "bet_desc": "五码组选", "cost_yuan": 10, "baseline": 0.50, "formula_text": "[B, |B-C|, (A+2)%10, (A+2B)%10, (B+2C)%10]", "predict_fn": predict_pl3, "pad": 1},
+    "fc3d": {"name": "福彩3D", "bet_desc": "五码组选", "cost_yuan": 10, "baseline": 0.50, "formula_text": "[(A+C)%10, |A-C|, (A+2)%10, (2A+B)%10, (A+2B)%10]", "predict_fn": predict_fc3d, "pad": 1},
+    "pl3": {"name": "体彩排列3", "bet_desc": "五码组选", "cost_yuan": 10, "baseline": 0.50, "formula_text": "[B, (B+C)%10, |A-B|, |B-C|, (B+4)%10]", "predict_fn": predict_pl3, "pad": 1},
     "dlt": {"name": "体彩大乐透", "bet_desc": "5+3 复式（3注 · 6元）", "cost_yuan": 6, "baseline": 0.351, "formula_text": "前区: [F1+B2, F3+F4-F1, F1+F2+F3, F3+7, F4-3] (mod 35) | 后区: [|B2-B1|+1, B2+4, F5%12+1] (mod 12)", "predict_fn": predict_dlt, "pad": 2},
     "ssq": {"name": "福彩双色球", "bet_desc": "7+2 复式（14注 · 28元）", "cost_yuan": 28, "baseline": 0.48, "formula_text": "红球: [R2+R5, R6-R1, R5-R2, R3+B, R6-B, R1+R2+R3, R4+R5-R6] (mod 33) | 蓝球: [B+7, R1+B] (mod 16)", "predict_fn": predict_ssq, "pad": 2},
     "kl8": {"name": "福彩快乐8", "bet_desc": "选十单式（2元） / 选九10码复式", "cost_yuan": 2, "baseline": 0.40, "formula_text": "[K1+K20, K10+K11, K18-K3, K2+K8+K14, K4+13, K12-7, 2*K7, sum%80+1, K1+K10, K15-K5] (mod 80)", "predict_fn": predict_kl8, "pad": 2},
