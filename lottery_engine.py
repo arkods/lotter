@@ -260,6 +260,46 @@ DIGIT3_TERM_CANDS = {
     "B+2C": lambda a, b, c: (b + 2 * c) % 10,
 }
 
+DLT_FRONT_CANDS = {
+    "F1+F5": lambda f, b: f[0] + f[4], "F2+F4": lambda f, b: f[1] + f[3],
+    "F3+B1": lambda f, b: f[2] + b[0], "F5-F1": lambda f, b: f[4] - f[0],
+    "F4-F2": lambda f, b: f[3] - f[1], "F1+B2": lambda f, b: f[0] + b[1],
+    "F2+B1": lambda f, b: f[1] + b[0], "F3+F4-F1": lambda f, b: f[2] + f[3] - f[0],
+    "F1+F2+F3": lambda f, b: f[0] + f[1] + f[2], "F3+7": lambda f, b: f[2] + 7,
+    "F4-3": lambda f, b: f[3] - 3, "F5-B1": lambda f, b: f[4] - b[0],
+    "B1+B2+5": lambda f, b: b[0] + b[1] + 5, "2F2-F1": lambda f, b: 2 * f[1] - f[0],
+}
+DLT_BACK_CANDS = {
+    "B1+B2": lambda f, b: b[0] + b[1], "|B2-B1|+1": lambda f, b: abs(b[1] - b[0]) + 1,
+    "B1+3": lambda f, b: b[0] + 3, "B2+4": lambda f, b: b[1] + 4,
+    "F1%12+1": lambda f, b: f[0] % 12 + 1, "F5%12+1": lambda f, b: f[4] % 12 + 1,
+    "(F1+F5)%12+1": lambda f, b: (f[0] + f[4]) % 12 + 1, "B1+B2+2": lambda f, b: b[0] + b[1] + 2,
+}
+SSQ_RED_CANDS = {
+    "R1+R6": lambda r, b: r[0] + r[5], "R2+R5": lambda r, b: r[1] + r[4],
+    "R3+R4": lambda r, b: r[2] + r[3], "R6-R1": lambda r, b: r[5] - r[0],
+    "R5-R2": lambda r, b: r[4] - r[1], "R1+B": lambda r, b: r[0] + b[0],
+    "R3+B": lambda r, b: r[2] + b[0], "R6-B": lambda r, b: r[5] - b[0],
+    "R2+7": lambda r, b: r[1] + 7, "R4-4": lambda r, b: r[3] - 4,
+    "R1+R2+R3": lambda r, b: r[0] + r[1] + r[2], "R4+R5-R6": lambda r, b: r[3] + r[4] - r[5],
+    "2B+1": lambda r, b: b[0] * 2 + 1,
+}
+SSQ_BLUE_CANDS = {
+    "B+3": lambda r, b: b[0] + 3, "B+7": lambda r, b: b[0] + 7,
+    "R1+B": lambda r, b: r[0] + b[0], "R6-R1": lambda r, b: r[5] - r[0],
+    "R2+R3": lambda r, b: r[1] + r[2], "17-B": lambda r, b: 17 - b[0],
+    "R4%16+1": lambda r, b: r[3] % 16 + 1, "(R1+R6)%16+1": lambda r, b: (r[0] + r[5]) % 16 + 1,
+    "2B": lambda r, b: b[0] * 2,
+}
+KL8_CANDS = {
+    "K1+K20": lambda k: k[0] + k[19], "K5+K15": lambda k: k[4] + k[14],
+    "K10+K11": lambda k: k[9] + k[10], "K20-K1": lambda k: k[19] - k[0],
+    "K18-K3": lambda k: k[17] - k[2], "K2+K8+K14": lambda k: k[1] + k[7] + k[13],
+    "K4+13": lambda k: k[3] + 13, "K12-7": lambda k: k[11] - 7,
+    "2*K7": lambda k: k[6] * 2, "sum%80+1": lambda k: sum(k) % 80 + 1,
+    "K1+K10": lambda k: k[0] + k[9], "K15-K5": lambda k: k[14] - k[4],
+}
+
 
 def load_custom_formulas():
     if FORMULAS_PATH.exists():
@@ -275,8 +315,25 @@ def get_predict_fn_and_text(key):
     if key in ("fc3d", "pl3") and key in custom and "terms" in custom[key]:
         terms = custom[key]["terms"]
         fn = lambda d, t=terms: {"main": dedup_range([DIGIT3_TERM_CANDS[k](*d["nums"]) for k in t], 0, 9), "extra": []}
-        txt = "[" + ", ".join(terms) + "] (mod 10 · 滚动重算)"
-        return fn, txt
+        return fn, "[" + ", ".join(terms) + "] (mod 10 · 独立重算)"
+    if key == "dlt" and key in custom and "front" in custom[key]:
+        ft, bt = custom[key]["front"], custom[key]["back"]
+        fn = lambda d, f=ft, b=bt: {
+            "main": dedup_range([DLT_FRONT_CANDS[k](d["nums"], d["extra"]) for k in f], 1, 35),
+            "extra": dedup_range([DLT_BACK_CANDS[k](d["nums"], d["extra"]) for k in b], 1, 12),
+        }
+        return fn, f"前区: [{', '.join(ft)}] (mod 35) | 后区: [{', '.join(bt)}] (mod 12) · 独立重算"
+    if key == "ssq" and key in custom and "red" in custom[key]:
+        rt, bt = custom[key]["red"], custom[key]["blue"]
+        fn = lambda d, r=rt, b=bt: {
+            "main": dedup_range([SSQ_RED_CANDS[k](d["nums"], d["extra"]) for k in r], 1, 33),
+            "extra": dedup_range([SSQ_BLUE_CANDS[k](d["nums"], d["extra"]) for k in b], 1, 16),
+        }
+        return fn, f"红球: [{', '.join(rt)}] (mod 33) | 蓝球: [{', '.join(bt)}] (mod 16) · 独立重算"
+    if key == "kl8" and key in custom and "terms" in custom[key]:
+        terms = custom[key]["terms"]
+        fn = lambda d, t=terms: {"main": dedup_range([KL8_CANDS[k](d["nums"]) for k in t], 1, 80), "extra": []}
+        return fn, "[" + ", ".join(terms) + "] (mod 80 · 独立重算)"
     return LOTTERY_CONFIG[key]["predict_fn"], LOTTERY_CONFIG[key]["formula_text"]
 
 
@@ -664,7 +721,7 @@ def fetch_latest_draws(auto_push=True):
             updated_notes.append(f"{key}:skip({type(exc).__name__})")
 
     payload = rebuild_from_raw(raw_map)
-    triggered = [k for k in ("fc3d", "pl3") if payload["lotteries"][k]["decay"]["miss_streak"] >= 7]
+    triggered = [k for k in ("fc3d", "pl3", "dlt", "ssq", "kl8") if payload["lotteries"][k]["decay"]["miss_streak"] >= 7]
     if triggered:
         summary = refit_keys(triggered, raw_map)
         payload = rebuild_from_raw(raw_map)
@@ -692,33 +749,65 @@ def refit_keys(keys, raw_map):
 
     custom = load_custom_formulas()
     summary = {}
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     for key in keys:
         draws = raw_map[key]
-        best = None
         n = len(draws) - 1
-        for comb in itertools.combinations(DIGIT3_TERM_CANDS.keys(), 5):
-            z6_full = z3_full = ge2 = z0 = r10 = 0
-            for i in range(n):
-                a, b, c = draws[i]["nums"]
-                pred = dedup_range([DIGIT3_TERM_CANDS[t](a, b, c) for t in comb], 0, 9)
-                hit = evaluate_hit(key, {"main": pred, "extra": []}, draws[i + 1])
-                if hit["is_full"]:
-                    z6_full += 1
-                    if i >= n - 10:
-                        r10 += 1
-                elif "全落" in hit["label"]:
-                    z3_full += 1
-                    if i >= n - 10:
-                        r10 += 1
-                if hit["is_good"]:
-                    ge2 += 1
-                if hit["main_hit_count"] == 0:
-                    z0 += 1
-            score = z6_full * 120 + z3_full * 80 + r10 * 60 + ge2 * 10 - z0 * 20
-            if best is None or score > best[0]:
-                best = (score, z6_full + z3_full, ge2, list(comb))
-        custom[key] = {"terms": best[3], "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S")}
-        summary[key] = {"terms": best[3], "full": best[1], "good": best[2]}
+        if key in ("fc3d", "pl3"):
+            best = None
+            for comb in itertools.combinations(DIGIT3_TERM_CANDS.keys(), 5):
+                z6 = z3 = ge2 = z0 = r10 = 0
+                for i in range(n):
+                    a, b, c = draws[i]["nums"]
+                    pred = dedup_range([DIGIT3_TERM_CANDS[t](a, b, c) for t in comb], 0, 9)
+                    hit = evaluate_hit(key, {"main": pred, "extra": []}, draws[i + 1])
+                    if hit["is_full"]:
+                        z6 += 1
+                        if i >= n - 10: r10 += 1
+                    elif "全落" in hit["label"]:
+                        z3 += 1
+                        if i >= n - 10: r10 += 1
+                    if hit["is_good"]: ge2 += 1
+                    if hit["main_hit_count"] == 0: z0 += 1
+                score = z6 * 120 + z3 * 80 + r10 * 60 + ge2 * 10 - z0 * 20
+                if best is None or score > best[0]:
+                    best = (score, z6 + z3, ge2, list(comb))
+            custom[key] = {"terms": best[3], "updated_at": now_str}
+            summary[key] = {"terms": best[3], "full": best[1], "good": best[2]}
+        elif key == "dlt":
+            bf = max(
+                ((sum(sum(1 for d in draws[i+1]["nums"] if d in dedup_range([DLT_FRONT_CANDS[t](draws[i]["nums"], draws[i]["extra"]) for t in comb], 1, 35)) for i in range(n)), list(comb))
+                 for comb in itertools.combinations(DLT_FRONT_CANDS.keys(), 5)),
+                key=lambda x: x[0],
+            )
+            bb = max(
+                ((sum(sum(1 for d in draws[i+1]["extra"] if d in dedup_range([DLT_BACK_CANDS[t](draws[i]["nums"], draws[i]["extra"]) for t in comb], 1, 12)) for i in range(n)), list(comb))
+                 for comb in itertools.combinations(DLT_BACK_CANDS.keys(), 3)),
+                key=lambda x: x[0],
+            )
+            custom[key] = {"front": bf[1], "back": bb[1], "updated_at": now_str}
+            summary[key] = {"front": bf[1], "back": bb[1]}
+        elif key == "ssq":
+            br = max(
+                ((sum(sum(1 for d in draws[i+1]["nums"] if d in dedup_range([SSQ_RED_CANDS[t](draws[i]["nums"], draws[i]["extra"]) for t in comb], 1, 33)) for i in range(n)), list(comb))
+                 for comb in itertools.combinations(SSQ_RED_CANDS.keys(), 7)),
+                key=lambda x: x[0],
+            )
+            bb = max(
+                ((sum(1 for i in range(n) if draws[i+1]["extra"][0] in dedup_range([SSQ_BLUE_CANDS[t](draws[i]["nums"], draws[i]["extra"]) for t in comb], 1, 16)), list(comb))
+                 for comb in itertools.combinations(SSQ_BLUE_CANDS.keys(), 2)),
+                key=lambda x: x[0],
+            )
+            custom[key] = {"red": br[1], "blue": bb[1], "updated_at": now_str}
+            summary[key] = {"red": br[1], "blue": bb[1]}
+        elif key == "kl8":
+            bk = max(
+                ((sum(sum(1 for d in dedup_range([KL8_CANDS[t](draws[i]["nums"]) for t in comb], 1, 80) if d in draws[i+1]["nums"]) for i in range(n)), list(comb))
+                 for comb in itertools.combinations(KL8_CANDS.keys(), 10)),
+                key=lambda x: x[0],
+            )
+            custom[key] = {"terms": bk[1], "updated_at": now_str}
+            summary[key] = {"terms": bk[1]}
     FORMULAS_PATH.write_text(json.dumps(custom, ensure_ascii=False, indent=2), encoding="utf-8")
     return summary
 
@@ -729,7 +818,7 @@ def refit_all_formulas():
     else:
         data = json.loads(DB_PATH.read_text(encoding="utf-8"))
     raw_map = data["raw"]
-    summary = refit_keys(("fc3d", "pl3"), raw_map)
+    summary = refit_keys(("fc3d", "pl3", "dlt", "ssq", "kl8"), raw_map)
     payload = rebuild_from_raw(raw_map)
     payload["refit_summary"] = summary
     return payload
