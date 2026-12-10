@@ -344,40 +344,46 @@ def evaluate_hit(lottery_key, pred, actual):
         uniq_hits = sorted(uniq_actual & set(pred["main"]))
         uniq_cnt = len(uniq_hits)
         all_in = all(d in pred["main"] for d in nums)
+        ratio = uniq_cnt / len(uniq_actual)
+        passed = ratio >= 0.60
         if len(uniq_actual) == 3:
             label = f"中 {uniq_cnt} 码" if uniq_cnt else "未中"
-            is_good = uniq_cnt >= 2
             is_full = uniq_cnt == 3
         elif len(uniq_actual) == 2:
             label = "组3全落(中2胆)" if all_in else (f"组3中 {uniq_cnt} 胆" if uniq_cnt else "组3未中")
-            is_good = all_in
             is_full = False
         else:
             label = "豹子全落(中1胆)" if all_in else "豹子未中"
-            is_good = all_in
             is_full = False
         return {
             "main_hits": uniq_hits,
             "main_hit_count": uniq_cnt,
             "extra_hits": [],
             "extra_hit_count": 0,
+            "hit_ratio": round(ratio * 100, 1),
             "label": label,
-            "is_good": is_good,
+            "is_good": passed,
             "is_full": is_full,
         }
     elif lottery_key == "dlt":
         m_hits = [d for d in actual["nums"] if d in pred["main"]]
         e_hits = [d for d in actual["extra"] if d in pred["extra"]]
         tot = len(m_hits) + len(e_hits)
-        return {"main_hits": m_hits, "main_hit_count": len(m_hits), "extra_hits": e_hits, "extra_hit_count": len(e_hits), "label": f"前{len(m_hits)}+后{len(e_hits)}", "is_good": tot >= 2, "is_full": tot >= 2}
+        ratio = tot / 7.0
+        passed = ratio >= 0.60
+        return {"main_hits": m_hits, "main_hit_count": len(m_hits), "extra_hits": e_hits, "extra_hit_count": len(e_hits), "hit_ratio": round(ratio * 100, 1), "label": f"前{len(m_hits)}+后{len(e_hits)}", "is_good": passed, "is_full": passed}
     elif lottery_key == "ssq":
         m_hits = [d for d in actual["nums"] if d in pred["main"]]
         e_hits = [d for d in actual["extra"] if d in pred["extra"]]
-        hit_ok = len(e_hits) >= 1 or len(m_hits) >= 3
-        return {"main_hits": m_hits, "main_hit_count": len(m_hits), "extra_hits": e_hits, "extra_hit_count": len(e_hits), "label": f"红{len(m_hits)}+蓝{len(e_hits)}", "is_good": hit_ok or len(m_hits) >= 2, "is_full": hit_ok}
+        tot = len(m_hits) + len(e_hits)
+        ratio = tot / 7.0
+        passed = ratio >= 0.60
+        return {"main_hits": m_hits, "main_hit_count": len(m_hits), "extra_hits": e_hits, "extra_hit_count": len(e_hits), "hit_ratio": round(ratio * 100, 1), "label": f"红{len(m_hits)}+蓝{len(e_hits)}", "is_good": passed, "is_full": passed}
     elif lottery_key == "kl8":
         m_hits = [d for d in pred["main"] if d in actual["nums"]]
-        return {"main_hits": m_hits, "main_hit_count": len(m_hits), "extra_hits": [], "extra_hit_count": 0, "label": f"10中{len(m_hits)}" if m_hits else "10中0", "is_good": len(m_hits) >= 3, "is_full": len(m_hits) >= 3}
+        ratio = len(m_hits) / max(1, len(pred["main"]))
+        passed = ratio >= 0.60
+        return {"main_hits": m_hits, "main_hit_count": len(m_hits), "extra_hits": [], "extra_hit_count": 0, "hit_ratio": round(ratio * 100, 1), "label": f"10中{len(m_hits)}" if m_hits else "10中0", "is_good": passed, "is_full": passed}
 
 
 def predict_digit3_extras(key, draw):
@@ -474,8 +480,8 @@ def compute_lottery_report(key, draws):
     r10_good = sum(1 for r in recent10 if r["hit"]["is_good"])
     r10_total = len(recent10)
     r10_rate = (r10_good / r10_total) if r10_total else 0.0
-    baseline = cfg["baseline"]
-    decay_warning = (miss_streak >= 7) or (r10_total >= 5 and (r10_rate < baseline * 0.85))
+    pass_rate = (stats["good_hits"] / stats["total"]) if stats["total"] else 0.0
+    in_reset_queue = (pass_rate < 0.60) or (miss_streak >= 7)
     report = {
         "key": key,
         "name": cfg["name"],
@@ -492,10 +498,12 @@ def compute_lottery_report(key, draws):
             "recent10_good": r10_good,
             "recent10_total": r10_total,
             "recent10_rate": round(r10_rate * 100, 1),
-            "baseline_pct": round(baseline * 100, 1),
+            "pass_rate": round(pass_rate * 100, 1),
+            "baseline_pct": 60.0,
             "miss_streak": miss_streak,
             "threshold": 7,
-            "warning": decay_warning,
+            "in_reset_queue": in_reset_queue,
+            "warning": in_reset_queue,
         },
         "history": rev_hist,
     }
@@ -631,11 +639,13 @@ def rebuild_from_raw(raw_map):
         cleaned[k] = sorted(dedup.values(), key=lambda x: (x["date"], int(x["issue"])))[-30:]
     raw_map = cleaned
     lotteries = {k: compute_lottery_report(k, draws) for k, draws in raw_map.items()}
+    reset_queue = [k for k in ("fc3d", "pl3", "dlt", "ssq", "kl8") if lotteries[k]["decay"]["in_reset_queue"]]
     sk = get_sendkey()
     payload = {
         "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "serverchan_configured": bool(sk),
         "serverchan_masked": mask_sendkey(sk),
+        "reset_queue": reset_queue,
         "raw": raw_map,
         "lotteries": lotteries,
     }
@@ -723,12 +733,12 @@ def fetch_latest_draws(auto_push=True):
             updated_notes.append(f"{key}:skip({type(exc).__name__})")
 
     payload = rebuild_from_raw(raw_map)
-    triggered = [k for k in ("fc3d", "pl3", "dlt", "ssq", "kl8") if payload["lotteries"][k]["decay"]["miss_streak"] >= 7]
+    triggered = payload.get("reset_queue", [])
     if triggered:
         summary = refit_keys(triggered, raw_map)
         payload = rebuild_from_raw(raw_map)
         payload["auto_refit"] = summary
-        updated_notes.append("auto_refit:" + ",".join(triggered))
+        updated_notes.append("reset_queue_refit:" + ",".join(triggered))
     payload["sync_notes"] = updated_notes
     if auto_push and any_new and get_sendkey():
         today_date = datetime.now().strftime("%Y-%m-%d")
