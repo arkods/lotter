@@ -368,14 +368,16 @@ def evaluate_hit(lottery_key, pred, actual):
     elif lottery_key == "dlt":
         m_hits = [d for d in actual["nums"] if d in pred["main"]]
         e_hits = [d for d in actual["extra"] if d in pred["extra"]]
-        return {"main_hits": m_hits, "main_hit_count": len(m_hits), "extra_hits": e_hits, "extra_hit_count": len(e_hits), "label": f"前{len(m_hits)}+后{len(e_hits)}", "is_good": (len(m_hits) + len(e_hits)) >= 2, "is_full": len(m_hits) >= 3 or (len(m_hits) >= 2 and len(e_hits) >= 1)}
+        tot = len(m_hits) + len(e_hits)
+        return {"main_hits": m_hits, "main_hit_count": len(m_hits), "extra_hits": e_hits, "extra_hit_count": len(e_hits), "label": f"前{len(m_hits)}+后{len(e_hits)}", "is_good": tot >= 2, "is_full": tot >= 2}
     elif lottery_key == "ssq":
         m_hits = [d for d in actual["nums"] if d in pred["main"]]
         e_hits = [d for d in actual["extra"] if d in pred["extra"]]
-        return {"main_hits": m_hits, "main_hit_count": len(m_hits), "extra_hits": e_hits, "extra_hit_count": len(e_hits), "label": f"红{len(m_hits)}+蓝{len(e_hits)}", "is_good": len(e_hits) == 1 or len(m_hits) >= 2, "is_full": len(e_hits) == 1 and len(m_hits) >= 2}
+        hit_ok = len(e_hits) >= 1 or len(m_hits) >= 3
+        return {"main_hits": m_hits, "main_hit_count": len(m_hits), "extra_hits": e_hits, "extra_hit_count": len(e_hits), "label": f"红{len(m_hits)}+蓝{len(e_hits)}", "is_good": hit_ok or len(m_hits) >= 2, "is_full": hit_ok}
     elif lottery_key == "kl8":
         m_hits = [d for d in pred["main"] if d in actual["nums"]]
-        return {"main_hits": m_hits, "main_hit_count": len(m_hits), "extra_hits": [], "extra_hit_count": 0, "label": f"10中{len(m_hits)}" if m_hits else "10中0", "is_good": len(m_hits) >= 3, "is_full": len(m_hits) >= 4}
+        return {"main_hits": m_hits, "main_hit_count": len(m_hits), "extra_hits": [], "extra_hit_count": 0, "label": f"10中{len(m_hits)}" if m_hits else "10中0", "is_good": len(m_hits) >= 3, "is_full": len(m_hits) >= 3}
 
 
 def predict_digit3_extras(key, draw):
