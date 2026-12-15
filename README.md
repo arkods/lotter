@@ -1,5 +1,7 @@
 # 智算彩研 · 五大彩种每日出号与验证看板 (`rokkiy.cn/lotter`)
 
+> **English summary:** `lotter` is a small open-source lottery data analysis tool, built and maintained by a single developer and running in production for personal research. It collects public draw results for five Chinese lottery games, computes statistical indicators from the most recent 30 draws, back-tests its own picks against actual results on a rolling basis, and serves a lightweight web dashboard. A scheduled job refreshes the data twice every evening (22:05 / 22:25 CST), verifies the previous picks, and pushes a compact report. It is a statistics and data-pipeline exercise — past draws do not predict future ones, and nothing here is betting advice.
+
 基于近 30 期历史开奖数据拟合与滚动验证的多彩种每日出号与开奖验证仪表盘：
 - **核心主推**：福彩3D（五码 + 双胆/绝杀/跨度/和值尾/沾边赖）、体彩排列3（五码 + 五大小玩法）
 - **附带研究**：体彩大乐透（`5+3` 复式）、福彩双色球（`7+2` 复式）、福彩快乐8（10码）
@@ -23,3 +25,4 @@ python3 app.py              # 启动 Web 服务（默认 127.0.0.1:8090）
   ```cron
   5,25 22 * * * curl -s -X POST http://127.0.0.1:8090/lotter/api/refresh > /dev/null 2>&1
   ```
+  
